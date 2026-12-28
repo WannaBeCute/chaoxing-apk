@@ -7,9 +7,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 /** 主题模式：黑色 / 白色 / 跟随系统（默认白色） */
 enum class ThemeMode(val label: String) {
@@ -84,9 +88,20 @@ fun AppTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = if (dark) DarkScheme else LightScheme,
-        typography = Typography,
-        content = content
-    )
+    val miuixController = remember(mode) {
+        ThemeController(
+            when (mode) {
+                ThemeMode.BLACK -> ColorSchemeMode.Dark
+                ThemeMode.WHITE -> ColorSchemeMode.Light
+                ThemeMode.SYSTEM -> ColorSchemeMode.System
+            }
+        )
+    }
+    MiuixTheme(controller = miuixController) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkScheme else LightScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

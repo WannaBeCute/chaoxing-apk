@@ -65,6 +65,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -263,50 +267,19 @@ fun MainScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    "超星刷课助手",
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
+                MiuixText(
+                    text = "超星刷课助手",
+                    style = MiuixTheme.textStyles.subtitle,
+                    color = MiuixTheme.colorScheme.onBackground,
                 )
-                Text(
-                    "刷课脚本(Python)会在后台常驻运行",
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                MiuixText(
+                    text = "刷课脚本(Python)会在后台常驻运行",
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
             }
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onOpenHelp() },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        "?",
-                        fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    )
-                }
-            }
-            Row(modifier = Modifier.padding(start = 8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.clickable { onOpenSettings() },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(" 设置", fontSize = 13.sp)
-                    }
-                }
-            }
+            MiuixTextButton(text = "?", onClick = onOpenHelp)
+            MiuixTextButton(text = "设置", onClick = onOpenSettings)
         }
 
         PermissionCardRow(cards)
@@ -324,7 +297,7 @@ fun MainScreen(
                 enabled = !running,
                 modifier = Modifier.weight(1f),
             )
-            Button(
+            MiuixButton(
                 onClick = {
                     if (running) {
                         RunnerController.requestStop()
@@ -340,18 +313,13 @@ fun MainScreen(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .height(48.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    contentColor = if (running) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
-                ),
-                shape = RoundedCornerShape(10.dp),
             ) {
                 Icon(
                     if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-                Text(if (running) " 停止运行" else " 开始运行", fontSize = 15.sp)
+                MiuixText(if (running) " 停止运行" else " 开始运行")
             }
         }
 

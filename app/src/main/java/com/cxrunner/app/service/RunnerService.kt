@@ -44,6 +44,9 @@ class RunnerService : Service() {
         private const val CHANNEL_ID = "runner_channel"
         private const val NOTIF_ID = 20240921
 
+        /** Android 16 Live Updates（小米澎湃超级岛）请求系统提升为焦点通知 */
+        private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+
         /** 通知刷新间隔：视频进度每 0.4s 落一次盘，通知每秒刷一次足够，别把通知栏刷爆 */
         private const val NOTICE_REFRESH_MS = 1000L
 
@@ -367,6 +370,11 @@ class RunnerService : Service() {
         progressPercent: Int? = null,
         percentLabel: String? = null,
     ): Notification {
+        // Android 16+：用 ProgressStyle + 提升型常驻通知接入 Live Updates，
+        // 小米澎湃OS 3/4 会把它显示为「超级岛」（无需申请焦点通知白名单）。
+        if (Build.VERSION.SDK_INT >= 36) {
+            return buildLiveNotification(text, title, progressPercent, percentLabel)
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_run)
             .setContentTitle(title)
@@ -383,6 +391,51 @@ class RunnerService : Service() {
             val pct = progressPercent.coerceIn(0, 100)
             builder.setProgress(100, pct, false)
             builder.setSubText(percentLabel ?: "$pct%")
+        }
+        return builder.build()
+    }
+
+    /**
+     * Android 16 Live Updates（HyperOS 超级岛）通知。
+     * 进度用 ProgressStyle 画分段进度，芯片短文本用 setShortCriticalText，
+     * 并通过 EXTRA_REQUEST_PROMOTED_ONGOING + FLAG_PROMOTED_ONGOING 请求系统提升。
+     * 进度每次变化都要重新 notify（系统不会自动推进进度）。
+     */
+    private fun buildLiveNotification(
+        text: String,
+        title: String,
+        progressPercent: Int?,
+        percentLabel: String?,
+    ): Notification {
+        val pct = progressPercent?.coerceIn(0, 100)
+        val builder = Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_run)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(false)
+            .setContentIntent(contentIntent())
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setShowWhen(true)
+            .setShortCriticalText(if (pct != null) "刷课中" else "脚本运行中")
+            .addAction(R.drawable.ic_stat_run, "停止", stopIntent())
+
+        if (pct != null) {
+            builder.setSubText(percentLabel ?: "$pct%")
+            builder.style = Notification.ProgressStyle()
+                .setProgress(pct)
+                .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100)))
+                .setStyledByProgress(true)
+                .setProgressTrackerIcon(
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat_run)
+                )
+            val nm = getSystemService(NotificationManager::class.java)
+            if (nm != null && nm.canPostPromotedNotifications()) {
+                builder.extras.putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true)
+                builder.setFlag(Notification.FLAG_PROMOTED_ONGOING, true)
+            }
         }
         return builder.build()
     }
