@@ -66,8 +66,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -278,8 +279,24 @@ fun MainScreen(
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
             }
-            MiuixTextButton(text = "?", onClick = onOpenHelp)
-            MiuixTextButton(text = "设置", onClick = onOpenSettings)
+            MiuixText(
+                text = "?",
+                style = MiuixTheme.textStyles.subtitle,
+                color = MiuixTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onOpenHelp() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+            MiuixText(
+                text = "设置",
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onOpenSettings() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
         }
 
         PermissionCardRow(cards)
@@ -313,6 +330,7 @@ fun MainScreen(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .height(48.dp),
+                colors = MiuixButtonDefaults.buttonColorsPrimary(),
             ) {
                 Icon(
                     if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
@@ -420,32 +438,15 @@ private fun ModeSegmentedControl(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
-            .padding(3.dp),
-    ) {
-        RunMode.entries.forEach { mode ->
-            val active = mode == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(enabled = enabled) { onSelect(mode) }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    mode.label,
-                    fontSize = 13.sp,
-                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    val modes = RunMode.entries
+    MiuixTabRowWithContour(
+        tabs = modes.map { it.label },
+        selectedTabIndex = modes.indexOf(selected).coerceAtLeast(0),
+        onTabSelected = { index ->
+            if (enabled && index in modes.indices) onSelect(modes[index])
+        },
+        modifier = modifier,
+    )
 }
 
 /** 布尔型检测结果 → 卡片状态（真/假都有明确结论，不会出现「无法检测」）。 */

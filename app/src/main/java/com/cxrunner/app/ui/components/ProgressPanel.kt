@@ -52,18 +52,13 @@ fun ProgressPanel(
         exit = shrinkVertically() + fadeOut(),
         modifier = modifier,
     ) {
-        val shape = RoundedCornerShape(10.dp)
+        val shape = RoundedCornerShape(18.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                    shape,
-                )
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

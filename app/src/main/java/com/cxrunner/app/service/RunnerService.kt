@@ -376,7 +376,7 @@ class RunnerService : Service() {
             return buildLiveNotification(text, title, progressPercent, percentLabel)
         }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_run)
+            .setSmallIcon(R.drawable.ic_island_run)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
@@ -409,7 +409,7 @@ class RunnerService : Service() {
     ): Notification {
         val pct = progressPercent?.coerceIn(0, 100)
         val builder = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_run)
+            .setSmallIcon(R.drawable.ic_island_run)
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
@@ -420,7 +420,7 @@ class RunnerService : Service() {
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setShowWhen(true)
             .setShortCriticalText(if (pct != null) "刷课中" else "脚本运行中")
-            .addAction(R.drawable.ic_stat_run, "停止", stopIntent())
+            .addAction(R.drawable.ic_island_run, "停止", stopIntent())
 
         if (pct != null) {
             builder.setSubText(percentLabel ?: "$pct%")
@@ -429,7 +429,7 @@ class RunnerService : Service() {
                 .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100)))
                 .setStyledByProgress(true)
                 .setProgressTrackerIcon(
-                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat_run)
+                    android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_island_run)
                 )
             val nm = getSystemService(NotificationManager::class.java)
             if (nm != null && nm.canPostPromotedNotifications()) {
