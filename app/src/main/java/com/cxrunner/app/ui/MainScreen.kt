@@ -467,8 +467,9 @@ fun MainScreen(
                 onToast("日志已清除")
             },
             onExport = {
-                ioScope.launch(Dispatchers.IO) {
-                    val name = exportLog(context)
+                ioScope.launch {
+                    // 文件读写在 IO 线程，Toast 必须回到主线程，否则 Android 会直接抛异常闪退
+                    val name = withContext(Dispatchers.IO) { exportLog(context) }
                     onToast(if (name != null) "已导出到下载目录：$name" else "导出失败")
                 }
             },
