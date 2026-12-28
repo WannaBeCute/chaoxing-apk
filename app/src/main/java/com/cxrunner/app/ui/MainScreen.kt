@@ -468,9 +468,16 @@ fun MainScreen(
             },
             onExport = {
                 ioScope.launch {
-                    // 文件读写在 IO 线程，Toast 必须回到主线程，否则 Android 会直接抛异常闪退
-                    val name = withContext(Dispatchers.IO) { exportLog(context) }
-                    onToast(if (name != null) "已导出到下载目录：$name" else "导出失败")
+                    // 文件读写在 IO 线程，Toast 必须回到主线程；任何异常都吞掉并提示，绝不让导出按钮闪退
+                    val name = try {
+                        withContext(Dispatchers.IO) { exportLog(context) }
+                    } catch (t: Throwable) {
+                        null
+                    }
+                    try {
+                        onToast(if (name != null) "已导出到下载目录：$name" else "导出失败")
+                    } catch (_: Throwable) {
+                    }
                 }
             },
             onZoomIn = { onSettingsChange(settings.copy(fontSize = (settings.fontSize + 1).coerceAtMost(LOG_FONT_SIZE_MAX))) },
@@ -834,7 +841,16 @@ private fun exportLog(context: Context): String? {
     val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.CHINA).format(Date())
     val name = "chaoxing-$stamp.log"
     return try {
-        val bytes = if (AppFiles.logFile.exists()) AppFiles.logFile.readBytes() else ByteArray(0)
+        val bytes = if (AppFiles.logFile.exists()) {
+            java.io.RandomAccessFile(AppFiles.logFile, "r").use { raf ->
+                val len = raf.length()
+                val take = minOf(len, 4L * 1024 * 1024).toInt()
+                val buf = ByteArray(take)
+                raf.seek(len - take)
+                raf.readFully(buf)
+                buf
+            }
+        } else ByteArray(0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
