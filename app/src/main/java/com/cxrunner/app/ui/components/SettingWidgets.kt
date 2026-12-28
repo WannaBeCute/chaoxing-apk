@@ -170,7 +170,7 @@ fun SectionCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
-            cornerRadius = 18.dp,
+            cornerRadius = 16.dp,
             insideMargin = PaddingValues(0.dp),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -236,7 +236,7 @@ fun CollapsibleGroupHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
-            cornerRadius = 18.dp,
+            cornerRadius = 16.dp,
             insideMargin = PaddingValues(0.dp),
         ) { inner() }
     } else {

@@ -82,7 +82,7 @@ private fun PermissionCard(state: PermissionCardState) {
             modifier = Modifier
                 .width(128.dp)
                 .height(118.dp),
-            cornerRadius = 18.dp,
+            cornerRadius = 16.dp,
             insideMargin = PaddingValues(14.dp),
         ) {
             Column(
