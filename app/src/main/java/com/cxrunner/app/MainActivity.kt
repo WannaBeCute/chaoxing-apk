@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
                 ScheduleScheduler.sync(this@MainActivity)
             }
 
-            AppTheme(settings.themeMode) {
+            AppTheme(settings.themeMode, settings.uiStyle) {
                 when (screen) {
                     "settings" -> {
                         BackHandler { screen = "main"; openTikuSection = false }

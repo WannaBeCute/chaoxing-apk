@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cxrunner.app.data.ProgressItem
+import com.cxrunner.app.ui.theme.LocalUiStyle
+import com.cxrunner.app.ui.theme.UiStyle
 import com.cxrunner.app.data.ProgressStore
 
 /**
@@ -52,13 +54,18 @@ fun ProgressPanel(
         exit = shrinkVertically() + fadeOut(),
         modifier = modifier,
     ) {
-        val shape = RoundedCornerShape(18.dp)
+        val miuixStyle = LocalUiStyle.current == UiStyle.MIUIX
+        val shape = RoundedCornerShape(if (miuixStyle) 18.dp else 10.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .then(
+                    if (miuixStyle) Modifier
+                    else Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), shape)
+                )
+                .padding(horizontal = if (miuixStyle) 14.dp else 10.dp, vertical = if (miuixStyle) 10.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

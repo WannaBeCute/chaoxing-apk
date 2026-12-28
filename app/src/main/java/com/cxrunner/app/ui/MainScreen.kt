@@ -70,6 +70,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.cxrunner.app.ui.theme.LocalUiStyle
+import com.cxrunner.app.ui.theme.UiStyle
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -111,6 +113,7 @@ fun MainScreen(
     resumeTick: Int = 0,
 ) {
     val context = LocalContext.current
+    val uiStyle = LocalUiStyle.current
 
     val running by RunnerController.running.collectAsState()
     val statusText by RunnerController.statusText.collectAsState()
@@ -267,36 +270,84 @@ fun MainScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            if (uiStyle == UiStyle.MIUIX) {
+                Column(modifier = Modifier.weight(1f)) {
+                    MiuixText(
+                        text = "超星刷课助手",
+                        style = MiuixTheme.textStyles.subtitle,
+                        color = MiuixTheme.colorScheme.onBackground,
+                    )
+                    MiuixText(
+                        text = "刷课脚本(Python)会在后台常驻运行",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                }
                 MiuixText(
-                    text = "超星刷课助手",
+                    text = "?",
                     style = MiuixTheme.textStyles.subtitle,
-                    color = MiuixTheme.colorScheme.onBackground,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenHelp() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
                 MiuixText(
-                    text = "刷课脚本(Python)会在后台常驻运行",
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    text = "设置",
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenSettings() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
+            } else {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "超星刷课助手",
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        "刷课脚本(Python)会在后台常驻运行",
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onOpenHelp() },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            "?",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        )
+                    }
+                }
+                Row(modifier = Modifier.padding(start = 8.dp)) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.clickable { onOpenSettings() },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(" 设置", fontSize = 13.sp)
+                        }
+                    }
+                }
             }
-            MiuixText(
-                text = "?",
-                style = MiuixTheme.textStyles.subtitle,
-                color = MiuixTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onOpenHelp() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-            MiuixText(
-                text = "设置",
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onOpenSettings() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            )
         }
 
         PermissionCardRow(cards)
@@ -314,30 +365,53 @@ fun MainScreen(
                 enabled = !running,
                 modifier = Modifier.weight(1f),
             )
-            MiuixButton(
-                onClick = {
-                    if (running) {
-                        RunnerController.requestStop()
-                        RunnerController.setStatus("正在停止…")
-                    } else {
-                        val intent = Intent(context, RunnerService::class.java).apply {
-                            action = RunnerService.ACTION_START
-                            putExtra(RunnerService.EXTRA_MODE, settings.runMode.name)
-                        }
-                        ContextCompat.startForegroundService(context, intent)
+            val runClick: () -> Unit = {
+                if (running) {
+                    RunnerController.requestStop()
+                    RunnerController.setStatus("正在停止…")
+                } else {
+                    val intent = Intent(context, RunnerService::class.java).apply {
+                        action = RunnerService.ACTION_START
+                        putExtra(RunnerService.EXTRA_MODE, settings.runMode.name)
                     }
-                },
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .height(48.dp),
-                colors = MiuixButtonDefaults.buttonColorsPrimary(),
-            ) {
-                Icon(
-                    if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                MiuixText(if (running) " 停止运行" else " 开始运行")
+                    ContextCompat.startForegroundService(context, intent)
+                }
+            }
+            if (uiStyle == UiStyle.MIUIX) {
+                MiuixButton(
+                    onClick = runClick,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .height(48.dp),
+                    colors = MiuixButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Icon(
+                        if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    MiuixText(if (running) " 停止运行" else " 开始运行")
+                }
+            } else {
+                Button(
+                    onClick = runClick,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .height(48.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        contentColor = if (running) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Icon(
+                        if (running) Icons.Filled.Stop else Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(if (running) " 停止运行" else " 开始运行", fontSize = 15.sp)
+                }
             }
         }
 
@@ -439,14 +513,43 @@ private fun ModeSegmentedControl(
     modifier: Modifier = Modifier,
 ) {
     val modes = RunMode.entries
-    MiuixTabRowWithContour(
-        tabs = modes.map { it.label },
-        selectedTabIndex = modes.indexOf(selected).coerceAtLeast(0),
-        onTabSelected = { index ->
-            if (enabled && index in modes.indices) onSelect(modes[index])
-        },
-        modifier = modifier,
-    )
+    if (LocalUiStyle.current == UiStyle.MIUIX) {
+        MiuixTabRowWithContour(
+            tabs = modes.map { it.label },
+            selectedTabIndex = modes.indexOf(selected).coerceAtLeast(0),
+            onTabSelected = { index ->
+                if (enabled && index in modes.indices) onSelect(modes[index])
+            },
+            modifier = modifier,
+        )
+    } else {
+        Row(
+            modifier = modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                .padding(3.dp),
+        ) {
+            modes.forEach { mode ->
+                val active = mode == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(enabled = enabled) { onSelect(mode) }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        mode.label,
+                        fontSize = 13.sp,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
 }
 
 /** 布尔型检测结果 → 卡片状态（真/假都有明确结论，不会出现「无法检测」）。 */

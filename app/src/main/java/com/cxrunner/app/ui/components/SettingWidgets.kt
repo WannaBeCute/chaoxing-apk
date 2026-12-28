@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -52,6 +53,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cxrunner.app.ui.theme.LocalUiStyle
+import com.cxrunner.app.ui.theme.UiStyle
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
+import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val CardShape = RoundedCornerShape(10.dp)
 
@@ -88,37 +98,43 @@ fun SectionCard(
     content: @Composable () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, borderColor, CardShape)
-    ) {
+    val miuix = LocalUiStyle.current == UiStyle.MIUIX
+    val header: @Composable () -> Unit = {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (collapsible) Modifier.clickable { expanded = !expanded } else Modifier
-                )
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .then(if (collapsible) Modifier.clickable { expanded = !expanded } else Modifier)
+                .padding(horizontal = if (miuix) 14.dp else 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (miuix) {
+                    MiuixText(
+                        text = title,
+                        style = MiuixTheme.textStyles.subtitle,
+                        color = MiuixTheme.colorScheme.onBackground,
                     )
+                    if (subtitle != null) {
+                        MiuixText(
+                            text = subtitle,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            text = subtitle,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             if (trailing != null) trailing()
@@ -126,11 +142,13 @@ fun SectionCard(
                 Icon(
                     imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (miuix) MiuixTheme.colorScheme.onSurfaceContainerVariant else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
+    }
+    val body: @Composable () -> Unit = {
         AnimatedVisibility(
             visible = !collapsible || expanded,
             enter = expandVertically() + fadeIn(),
@@ -139,23 +157,43 @@ fun SectionCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 10.dp),
+                    .padding(horizontal = if (miuix) 14.dp else 12.dp)
+                    .padding(bottom = if (miuix) 14.dp else 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 content()
             }
         }
     }
+    if (miuix) {
+        MiuixCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            cornerRadius = 18.dp,
+            insideMargin = PaddingValues(0.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                header()
+                body()
+            }
+        }
+    } else {
+        val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .clip(CardShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, borderColor, CardShape)
+        ) {
+            header()
+            body()
+        }
+    }
 }
 
-/**
- * 分组收纳栏的头部。
- *
- * 卡片外观、圆角、描边与内外边距都和 [SectionCard] 的头部**完全一致**，
- * 但它只画头部、不包裹内容：子卡片自己保留 12dp 外边距，
- * 因此收纳栏展开后里面的设置看起来和原来一模一样。
- */
 @Composable
 fun CollapsibleGroupHeader(
     title: String,
@@ -163,38 +201,106 @@ fun CollapsibleGroupHeader(
     expanded: Boolean,
     onToggle: () -> Unit,
 ) {
-    val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(CardShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, borderColor, CardShape)
-            .clickable { onToggle() }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+    val miuix = LocalUiStyle.current == UiStyle.MIUIX
+    val inner: @Composable () -> Unit = {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (miuix) 14.dp else 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (miuix) {
+                    MiuixText(title, style = MiuixTheme.textStyles.subtitle, color = MiuixTheme.colorScheme.onBackground)
+                    if (subtitle != null) {
+                        MiuixText(subtitle, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                    }
+                } else {
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    if (subtitle != null) {
+                        Text(subtitle, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Icon(
+                imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = if (expanded) "收起" else "展开",
+                tint = if (miuix) MiuixTheme.colorScheme.onSurfaceContainerVariant else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
             )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        }
+    }
+    if (miuix) {
+        MiuixCard(
+            onClick = onToggle,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            cornerRadius = 18.dp,
+            insideMargin = PaddingValues(0.dp),
+        ) { inner() }
+    } else {
+        val borderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .clip(CardShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, borderColor, CardShape)
+                .clickable { onToggle() }
+        ) { inner() }
+    }
+}
+
+@Composable
+fun UiStyleSelector(
+    selected: UiStyle,
+    onSelect: (UiStyle) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text("界面风格", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(modifier = Modifier.size(6.dp))
+        if (LocalUiStyle.current == UiStyle.MIUIX) {
+            MiuixTabRowWithContour(
+                tabs = UiStyle.entries.map { it.label },
+                selectedTabIndex = UiStyle.entries.indexOf(selected).coerceAtLeast(0),
+                onTabSelected = { onSelect(UiStyle.entries[it]) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(3.dp),
+            ) {
+                UiStyle.entries.forEach { style ->
+                    val active = style == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
+                            .clickable { onSelect(style) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            style.label,
+                            fontSize = 13.sp,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
-        Icon(
-            imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = if (expanded) "收起" else "展开",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
+        Spacer(modifier = Modifier.size(4.dp))
+        Text(
+            "Miuix 使用澎湃风格组件，Material 使用 Material 3 风格",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -206,21 +312,25 @@ fun SwitchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val miuix = LocalUiStyle.current == UiStyle.MIUIX
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-            if (desc != null) {
-                Text(desc, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (miuix) {
+                MiuixText(label, style = MiuixTheme.textStyles.main, color = MiuixTheme.colorScheme.onBackground)
+                if (desc != null) MiuixText(desc, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+            } else {
+                Text(label, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                if (desc != null) Text(desc, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = appSwitchColors(),
-        )
+        if (miuix) {
+            MiuixSwitch(checked = checked, onCheckedChange = onCheckedChange)
+        } else {
+            Switch(checked = checked, onCheckedChange = onCheckedChange, colors = appSwitchColors())
+        }
     }
 }
 
@@ -241,6 +351,7 @@ fun TextFieldItem(
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(if (LocalUiStyle.current == UiStyle.MIUIX) 14.dp else 4.dp),
             singleLine = singleLine,
             minLines = if (singleLine) 1 else 3,
             maxLines = if (singleLine) 1 else 8,
@@ -522,22 +633,37 @@ fun ActionButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     enabled: Boolean = true,
 ) {
-    Surface(
-        shape = CardShape,
-        color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .clip(CardShape)
-            .clickable(enabled = enabled) { onClick() },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    if (LocalUiStyle.current == UiStyle.MIUIX) {
+        MiuixButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            colors = MiuixButtonDefaults.buttonColorsPrimary(),
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(6.dp))
+                Icon(icon, contentDescription = null, tint = MiuixTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.size(6.dp))
             }
-            Text(text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            MiuixText(text, style = MiuixTheme.textStyles.main, color = MiuixTheme.colorScheme.onPrimary)
+        }
+    } else {
+        Surface(
+            shape = CardShape,
+            color = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            modifier = modifier
+                .clip(CardShape)
+                .clickable(enabled = enabled) { onClick() },
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                }
+                Text(text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
     }
 }
@@ -555,26 +681,39 @@ fun DangerButton(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
-    Surface(
-        shape = CardShape,
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
-        modifier = modifier
-            .clip(CardShape)
-            .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f), CardShape)
-            .clickable { onClick() },
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+    if (LocalUiStyle.current == UiStyle.MIUIX) {
+        MiuixButton(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
         ) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(6.dp))
+                Spacer(modifier = Modifier.size(6.dp))
             }
-            Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+            MiuixText(text, style = MiuixTheme.textStyles.main, color = MaterialTheme.colorScheme.error)
+        }
+    } else {
+        Surface(
+            shape = CardShape,
+            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+            modifier = modifier
+                .clip(CardShape)
+                .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f), CardShape)
+                .clickable { onClick() },
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                }
+                Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+            }
         }
     }
 }
