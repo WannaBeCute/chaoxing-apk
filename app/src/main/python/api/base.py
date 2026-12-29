@@ -2,7 +2,7 @@
 import functools
 import random
 import secrets
-import html
+import html as html_lib
 import re
 import threading
 import time
@@ -1623,7 +1623,7 @@ class Chaoxing:
 
         # 3. 逐题判断对错，收集错误反馈
         def _norm_ans(a: str) -> str:
-            a = re.sub(r'<[^>]+>', '', html.unescape(a or ''))
+            a = re.sub(r'<[^>]+>', '', html_lib.unescape(a or ''))
             return re.sub(r'\s+', '', a)
 
         def _ans_equal(a: str, b: str, type_label: str) -> bool:
