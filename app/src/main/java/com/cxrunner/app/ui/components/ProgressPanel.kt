@@ -28,6 +28,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cxrunner.app.data.ProgressItem
+import com.cxrunner.app.ui.theme.LocalUiStyle
+import com.cxrunner.app.ui.theme.UiStyle
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
 import com.cxrunner.app.data.ProgressStore
 
 /**
@@ -52,18 +56,24 @@ fun ProgressPanel(
         exit = shrinkVertically() + fadeOut(),
         modifier = modifier,
     ) {
-        val shape = RoundedCornerShape(10.dp)
+        val miuixStyle = LocalUiStyle.current == UiStyle.MIUIX
+        val shape = RoundedCornerShape(if (miuixStyle) 16.dp else 10.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                    shape,
+                .then(
+                    if (miuixStyle) {
+                        Modifier
+                            .squircleClip(16.dp)
+                            .squircleBackground(MaterialTheme.colorScheme.surface, 16.dp)
+                    } else {
+                        Modifier
+                            .clip(shape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), shape)
+                    }
                 )
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = if (miuixStyle) 14.dp else 10.dp, vertical = if (miuixStyle) 10.dp else 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

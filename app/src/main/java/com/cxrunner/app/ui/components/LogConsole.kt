@@ -36,7 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Switch as MaterialSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,6 +58,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import com.cxrunner.app.ui.theme.LocalUiStyle
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.cxrunner.app.ui.theme.UiStyle
 import kotlin.math.roundToInt
 
 /**
@@ -84,7 +89,8 @@ fun LogConsole(
     val listState = rememberLazyListState()
     // 横向滚动状态：内容宽度超过窗口时才会出现底部滚动条
     val hState = rememberScrollState()
-    val shape = RoundedCornerShape(10.dp)
+    val miuixStyle = LocalUiStyle.current == UiStyle.MIUIX
+    val shape = RoundedCornerShape(if (miuixStyle) 16.dp else 10.dp)
 
     // 日志里的 ANSI 颜色码在渲染时解析成 SpanStyle，控制字符一并清掉。
     val palette = rememberAnsiPalette()
@@ -95,10 +101,18 @@ fun LogConsole(
     }
 
     Column(
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape),
+        modifier = modifier.then(
+            if (miuixStyle) {
+                Modifier
+                    .squircleClip(16.dp)
+                    .squircleBackground(MaterialTheme.colorScheme.surface, 16.dp)
+            } else {
+                Modifier
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
+            }
+        ),
     ) {
         // 顶部：标题 + 自动刷新
         Row(
@@ -115,12 +129,20 @@ fun LogConsole(
                 modifier = Modifier.weight(1f),
             )
             Text("自动刷新", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Switch(
-                checked = autoRefresh,
-                onCheckedChange = onAutoRefreshChange,
-                colors = appSwitchColors(),
-                modifier = Modifier.padding(start = 6.dp),
-            )
+            if (miuixStyle) {
+                MiuixSwitch(
+                    checked = autoRefresh,
+                    onCheckedChange = onAutoRefreshChange,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            } else {
+                MaterialSwitch(
+                    checked = autoRefresh,
+                    onCheckedChange = onAutoRefreshChange,
+                    colors = appSwitchColors(),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
         }
 
         Row(modifier = Modifier.fillMaxSize()) {

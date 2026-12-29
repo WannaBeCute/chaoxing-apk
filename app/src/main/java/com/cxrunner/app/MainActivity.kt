@@ -47,7 +47,10 @@ class MainActivity : ComponentActivity() {
             val uriHandler = LocalUriHandler.current
 
             fun toast(message: String) {
-                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                // 统一投递到主线程，避免后台协程/线程回调 Toast 时崩溃
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                }
             }
 
             fun reloadAfterReset() {
@@ -87,7 +90,7 @@ class MainActivity : ComponentActivity() {
                 ScheduleScheduler.sync(this@MainActivity)
             }
 
-            AppTheme(settings.themeMode) {
+            AppTheme(settings.themeMode, settings.uiStyle) {
                 when (screen) {
                     "settings" -> {
                         BackHandler { screen = "main"; openTikuSection = false }

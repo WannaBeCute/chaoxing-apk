@@ -73,6 +73,7 @@ import com.cxrunner.app.ui.components.SwitchItem
 import com.cxrunner.app.ui.components.TextEditorDialog
 import com.cxrunner.app.ui.components.TextFieldItem
 import com.cxrunner.app.ui.components.TimeStepperItem
+import com.cxrunner.app.ui.components.UiStyleSelector
 import com.cxrunner.app.ui.components.UpdateAvailableDialog
 import com.cxrunner.app.ui.components.UpdateFailedDialog
 import com.cxrunner.app.ui.components.UpdateSourceDialog
@@ -201,6 +202,10 @@ fun SettingsScreen(
                         val mode = ThemeMode.entries.first { it.label == label }
                         onChange(settings.copy(themeMode = mode))
                     },
+                )
+                UiStyleSelector(
+                    selected = settings.uiStyle,
+                    onSelect = { onChange(settings.copy(uiStyle = it)) },
                 )
                 StepperItem(
                     label = "日志字号",

@@ -6,10 +6,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 /** 主题模式：黑色 / 白色 / 跟随系统（默认白色） */
 enum class ThemeMode(val label: String) {
@@ -23,7 +28,43 @@ enum class ThemeMode(val label: String) {
     }
 }
 
-private val DarkScheme = darkColorScheme(
+private val MiuixDarkScheme = darkColorScheme(
+    primary = Color(0xFF4D9FFF),
+    onPrimary = Color(0xFF001B3D),
+    primaryContainer = Color(0xFF0B2F5C),
+    onPrimaryContainer = Color(0xFFD6E7FF),
+    secondary = Color(0xFF9A9A9A),
+    onSecondary = Color(0xFF1C1C1E),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF1C1C1E),
+    onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF2C2C2E),
+    onSurfaceVariant = Color(0xFF9A9A9A),
+    outline = Color(0xFF3A3A3C),
+    error = Color(0xFFFF5A52),
+    onError = Color.White,
+)
+
+private val MiuixLightScheme = lightColorScheme(
+    primary = Color(0xFF3482FF),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3EEFF),
+    onPrimaryContainer = Color(0xFF0D47A1),
+    secondary = Color(0xFF6B6B6B),
+    onSecondary = Color.White,
+    background = Color(0xFFF7F7F7),
+    onBackground = Color(0xFF191919),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF191919),
+    surfaceVariant = Color(0xFFF0F0F0),
+    onSurfaceVariant = Color(0xFF7A7A7A),
+    outline = Color(0xFFE0E0E0),
+    error = Color(0xFFE9483F),
+    onError = Color.White,
+)
+
+private val MaterialDarkScheme = darkColorScheme(
     primary = Accent,
     onPrimary = Color(0xFF001018),
     primaryContainer = Color(0xFF12303F),
@@ -41,7 +82,7 @@ private val DarkScheme = darkColorScheme(
     onError = Color(0xFF2A0B0B),
 )
 
-private val LightScheme = lightColorScheme(
+private val MaterialLightScheme = lightColorScheme(
     primary = LightAccent,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFDDEBFF),
@@ -62,6 +103,7 @@ private val LightScheme = lightColorScheme(
 @Composable
 fun AppTheme(
     mode: ThemeMode = ThemeMode.WHITE,
+    uiStyle: UiStyle = UiStyle.MIUIX,
     content: @Composable () -> Unit
 ) {
     val dark = when (mode) {
@@ -84,9 +126,33 @@ fun AppTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = if (dark) DarkScheme else LightScheme,
-        typography = Typography,
-        content = content
-    )
+    val scheme = when (uiStyle) {
+        UiStyle.MIUIX -> if (dark) MiuixDarkScheme else MiuixLightScheme
+        UiStyle.MATERIAL -> if (dark) MaterialDarkScheme else MaterialLightScheme
+    }
+    val contentWithScheme: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalUiStyle provides uiStyle) {
+            MaterialTheme(
+                colorScheme = scheme,
+                typography = Typography,
+                content = content
+            )
+        }
+    }
+    if (uiStyle == UiStyle.MIUIX) {
+        val miuixController = remember(mode) {
+            ThemeController(
+                when (mode) {
+                    ThemeMode.BLACK -> ColorSchemeMode.Dark
+                    ThemeMode.WHITE -> ColorSchemeMode.Light
+                    ThemeMode.SYSTEM -> ColorSchemeMode.System
+                }
+            )
+        }
+        MiuixTheme(controller = miuixController) {
+            contentWithScheme()
+        }
+    } else {
+        contentWithScheme()
+    }
 }

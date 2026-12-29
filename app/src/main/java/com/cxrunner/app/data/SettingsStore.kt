@@ -2,6 +2,7 @@ package com.cxrunner.app.data
 
 import android.content.Context
 import com.cxrunner.app.ui.theme.ThemeMode
+import com.cxrunner.app.ui.theme.UiStyle
 import org.json.JSONObject
 import java.io.File
 
@@ -19,6 +20,7 @@ const val LOG_FONT_SIZE_MAX = 24
 data class AppSettings(
     var config: AppConfig = AppConfig(),
     var themeMode: ThemeMode = ThemeMode.WHITE,
+    var uiStyle: UiStyle = UiStyle.MIUIX,
     var runMode: RunMode = RunMode.DIRECT,
     var fontSize: Int = 12,
     var autoRefresh: Boolean = true,
@@ -47,6 +49,7 @@ object SettingsStore {
         return try {
             val obj = JSONObject(file.readText())
             settings.themeMode = ThemeMode.fromName(obj.optString("themeMode"))
+            settings.uiStyle = UiStyle.fromName(obj.optString("uiStyle"))
             settings.runMode = RunMode.fromName(obj.optString("runMode"))
             settings.fontSize = obj.optInt("fontSize", 12).coerceIn(LOG_FONT_SIZE_MIN, LOG_FONT_SIZE_MAX)
             settings.autoRefresh = obj.optBoolean("autoRefresh", true)
@@ -79,6 +82,7 @@ object SettingsStore {
         try {
             val obj = JSONObject()
             obj.put("themeMode", settings.themeMode.name)
+            obj.put("uiStyle", settings.uiStyle.name)
             obj.put("runMode", settings.runMode.name)
             obj.put("fontSize", settings.fontSize)
             obj.put("autoRefresh", settings.autoRefresh)
