@@ -2,6 +2,7 @@
 import functools
 import random
 import secrets
+import html
 import re
 import threading
 import time
@@ -1267,6 +1268,9 @@ class Chaoxing:
                 logger.warning(f"跳过章节检测: {e}")
                 return StudyResult.SUCCESS
             except Exception as e:
+                if attempt > 0:
+                    logger.warning(f"重做时无法再获取题目（上一轮已提交过，按已完成处理）: {e}")
+                    return StudyResult.SUCCESS
                 logger.error(f"获取章节检测题目失败, 达到最大重试次数: {e}")
                 return StudyResult.ERROR
 
@@ -1574,6 +1578,18 @@ class Chaoxing:
         latest_times = max(r[0] for r in records)
         latest_score = dict(records).get(latest_times, 0.0)
 
+        # 满分直接判定通过：页面解析的“我的答案/正确答案”文本格式经常不一致
+        # （字母、选项文本、空白/HTML 实体不同），曾出现 100 分却判成 4/4 错、
+        # 触发无意义重做，随后题目页返回无题内容导致任务失败漏做。
+        if latest_score >= 100.0:
+            logger.info(f"章节检测成绩 {latest_score} 分，判定通过")
+            return {
+                "all_correct": True,
+                "feedback": [],
+                "score": latest_score,
+                "times": latest_times,
+            }
+
         # 2. 获取最新一次作答详情（含每道题对错与正确答案）
         try:
             resp = _session.get(
@@ -1606,12 +1622,34 @@ class Chaoxing:
             return None
 
         # 3. 逐题判断对错，收集错误反馈
+        def _norm_ans(a: str) -> str:
+            a = re.sub(r'<[^>]+>', '', html.unescape(a or ''))
+            return re.sub(r'\s+', '', a)
+
+        def _ans_equal(a: str, b: str, type_label: str) -> bool:
+            na, nb = _norm_ans(a), _norm_ans(b)
+            if na == nb:
+                return True
+            tl = type_label or ''
+            if '判断' in tl:
+                true_set = {'对', '正确', '√', 'TRUE', 'T', '是'}
+                false_set = {'错', '错误', '×', 'FALSE', 'F', '否'}
+                ua, ub = na.upper(), nb.upper()
+                if (ua in true_set and ub in true_set) or (ua in false_set and ub in false_set):
+                    return True
+            if '单选' in tl or '多选' in tl:
+                la = ''.join(sorted(set(re.findall(r'(?<![A-Za-z])([A-H])(?![A-Za-z])', na.upper()))))
+                lb = ''.join(sorted(set(re.findall(r'(?<![A-Za-z])([A-H])(?![A-Za-z])', nb.upper()))))
+                if la and lb and la == lb:
+                    return True
+            return False
+
         feedback = []
         all_correct = True
         for q in detail:
             my_ans = (q.get("my_answer") or "").strip()
             correct_ans = (q.get("correct_answer") or "").strip()
-            if my_ans != correct_ans:
+            if not _ans_equal(my_ans, correct_ans, q.get("type_label", "")):
                 all_correct = False
                 feedback.append(
                     f"- 题目：{q.get('title', '')}\n"
